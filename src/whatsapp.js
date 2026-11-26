@@ -390,7 +390,7 @@ function buildClient() {
     authStrategy,
     webVersionCache: {
       type: 'remote',
-      remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.3000.1046916940-alpha.html',
+      remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/ab5b644d675fb78e8276dbd4c129a2f1964eb03a/html/2.3000.1046916940-alpha.html',
     },
     puppeteer: puppeteerOpts,
   });
