@@ -388,10 +388,6 @@ function buildClient() {
 
   return new Client({
     authStrategy,
-    webVersionCache: {
-      type: 'remote',
-      remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/ab5b644d675fb78e8276dbd4c129a2f1964eb03a/html/2.3000.1046916940-alpha.html',
-    },
     puppeteer: puppeteerOpts,
   });
 }
@@ -481,8 +477,9 @@ async function start() {
   try {
     await client.initialize();
   } catch (err) {
-    console.error('❌ Error iniciando WhatsApp:', err.message);
-    setState({ status: 'error', error: err.message });
+    const msg = err?.message || String(err);
+    console.error('❌ Error iniciando WhatsApp:', msg);
+    setState({ status: 'error', error: msg });
     scheduleRestart(15000);
   }
 }
