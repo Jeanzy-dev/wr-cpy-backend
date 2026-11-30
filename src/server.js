@@ -12,6 +12,7 @@ import {
   getStatus,
   fetchMediaOnDemand,
   sendText,
+  fetchProfilePic,
 } from './whatsapp.js';
 
 const app = express();
@@ -61,11 +62,35 @@ app.get('/api/chats', async (_req, res, next) => {
 
 app.get('/api/chats/:id', async (req, res, next) => {
   try {
-    const chat = await repo.getChat(req.params.id);
+    let chat = await repo.getChat(req.params.id);
     if (!chat) return res.status(404).json({ error: 'Chat no encontrado' });
+    if (!chat.profile_pic_url) {
+      const picUrl = await fetchProfilePic(req.params.id);
+      if (picUrl) {
+        chat = await repo.updateChatProfilePic(req.params.id, picUrl);
+      }
+    }
     res.json(chat);
   } catch (err) {
     next(err);
+  }
+});
+
+app.get('/api/chats/:id/avatar', async (req, res) => {
+  try {
+    const chatId = req.params.id;
+    let chat = await repo.getChat(chatId);
+    let picUrl = chat?.profile_pic_url;
+
+    if (!picUrl) {
+      picUrl = await fetchProfilePic(chatId);
+      if (picUrl) await repo.updateChatProfilePic(chatId, picUrl);
+    }
+
+    if (!picUrl) return res.status(404).json({ error: 'No avatar' });
+    res.redirect(picUrl);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 

@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS chats (
     name                 TEXT,                           -- nombre del contacto/grupo
     is_group             BOOLEAN     NOT NULL DEFAULT FALSE,
     phone                TEXT,                           -- número telefónico (si se conoce)
+    profile_pic_url      TEXT,                           -- URL de foto de perfil
     last_message_at      TIMESTAMPTZ,
     last_message_preview TEXT,
     last_message_sender  TEXT,
@@ -17,6 +18,8 @@ CREATE TABLE IF NOT EXISTS chats (
     created_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at           TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE chats ADD COLUMN IF NOT EXISTS profile_pic_url TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_chats_last_message_at ON chats (last_message_at DESC NULLS LAST);
 

@@ -49,6 +49,16 @@ const CONTACT_TTL = 10 * 60 * 1000;
 export const getStatus = () => ({ ...state });
 export const getClient = () => (state.status === 'ready' ? client : null);
 
+export async function fetchProfilePic(chatId) {
+  const c = getClient();
+  if (!c) return null;
+  try {
+    return (await c.getProfilePicUrl(chatId)) || null;
+  } catch {
+    return null;
+  }
+}
+
 function setState(patch) {
   Object.assign(state, patch);
   io?.emit('wa_status', getStatus());
@@ -343,12 +353,31 @@ async function syncHistory() {
       }
     }
     console.log('✅ Sincronización completada');
+    // 4) Sincronizar fotos de perfil en segundo plano (para no frenar el inicio)
+    syncProfilePictures(chats);
   } catch (err) {
     console.error('❌ Error sincronizando historial:', err);
   } finally {
     syncing = false;
     setState({ syncing: false });
     io?.emit('chats_changed');
+  }
+}
+
+async function syncProfilePictures(chats) {
+  for (const chat of chats) {
+    try {
+      const chatId = serialize(chat.id);
+      if (!chatId || !isSupportedChat(chatId)) continue;
+      const existing = await repo.getChat(chatId);
+      if (existing?.profile_pic_url) continue;
+      const picUrl = await client.getProfilePicUrl(chatId).catch(() => null);
+      if (picUrl) {
+        const updated = await repo.updateChatProfilePic(chatId, picUrl);
+        if (updated) io?.emit('chat_updated', updated);
+      }
+      await new Promise((r) => setTimeout(r, 60));
+    } catch {}
   }
 }
 

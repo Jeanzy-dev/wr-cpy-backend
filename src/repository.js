@@ -5,19 +5,28 @@ const MESSAGE_COLUMNS = `
   original_body, has_media, media_mime, media_filename, media_status, is_revoked,
   is_edited, quoted_body, quoted_sender, timestamp`;
 
-export async function upsertChat({ id, name = null, isGroup = false, phone = null }) {
+export async function upsertChat({ id, name = null, isGroup = false, phone = null, profilePicUrl = null }) {
   const { rows } = await query(
-    `INSERT INTO chats (id, name, is_group, phone)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO chats (id, name, is_group, phone, profile_pic_url)
+     VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (id) DO UPDATE SET
        name = COALESCE(EXCLUDED.name, chats.name),
        is_group = EXCLUDED.is_group,
        phone = COALESCE(EXCLUDED.phone, chats.phone),
+       profile_pic_url = COALESCE(EXCLUDED.profile_pic_url, chats.profile_pic_url),
        updated_at = NOW()
      RETURNING *`,
-    [id, name, isGroup, phone],
+    [id, name, isGroup, phone, profilePicUrl],
   );
   return rows[0];
+}
+
+export async function updateChatProfilePic(chatId, profilePicUrl) {
+  const { rows } = await query(
+    `UPDATE chats SET profile_pic_url = $2, updated_at = NOW() WHERE id = $1 RETURNING *`,
+    [chatId, profilePicUrl],
+  );
+  return rows[0] || null;
 }
 
 /** Actualiza el "último mensaje" del chat solo si el nuevo es más reciente. */
